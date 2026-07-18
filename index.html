@@ -301,13 +301,19 @@ function draw3D(){
   const m=op(), G=m.gbw, feasible=m.gbwMax>=G;
   const wS=clamp01(nP(st.Ps)), vS=clamp01(nA(st.As)), uS=clamp01(nG(st.Gs));
   let faces=[]; const add=(c,fill,o,s)=>{const f=facePoly(c);faces.push({...f,fill,o,s});};
-  box(0,1,0,1,wS,1).forEach(f=>add(f,'#DE350B',.038)); // power too high
-  box(0,1,vS,1,0,1).forEach(f=>add(f,'#DE350B',.038)); // area too big
-  box(0,uS,0,1,0,1).forEach(f=>add(f,'#DE350B',.038)); // gbw too low
-  box(uS,1,0,vS,0,wS).forEach(f=>add(f,'#00875A',.06));// passing corner (all specs met)
-  add([[0,0,wS],[1,0,wS],[1,1,wS],[0,1,wS]],'#DE350B',.30,'#BF2600');
-  add([[0,vS,0],[1,vS,0],[1,vS,1],[0,vS,1]],'#DE350B',.30,'#BF2600');
-  add([[uS,0,0],[uS,1,0],[uS,1,1],[uS,0,1]],'#DE350B',.30,'#BF2600');
+  // ---- the design surface itself, as a grid of FILLED quads, each cell green(pass)/red(fail) ----
+  const NX=15, NGr=11, cN=(xx,gg)=>{const mm=model(xx,TAU*gg*st.cl/xx,st.cl,st.vdd);
+    return [clamp01(nG(gg)),clamp01(nA(mm.A)),clamp01(nP(mm.P))];};
+  for(let i=0;i<NX;i++)for(let j=0;j<NGr;j++){
+    const x0=XMIN+(XMAX-XMIN)*i/NX, x1=XMIN+(XMAX-XMIN)*(i+1)/NX;
+    const g0=Math.pow(10,gLo+(gHi-gLo)*j/NGr), g1=Math.pow(10,gLo+(gHi-gLo)*(j+1)/NGr);
+    const ok=passAt((x0+x1)/2, Math.sqrt(g0*g1));
+    add([cN(x0,g0),cN(x1,g0),cN(x1,g1),cN(x0,g1)], ok?'#2F9E6B':'#E4552B', .62, ok?'#0F7A50':'#A8340F');
+  }
+  // spec planes as faint boundary references
+  add([[0,0,wS],[1,0,wS],[1,1,wS],[0,1,wS]],'#DE350B',.12,'#BF2600');
+  add([[0,vS,0],[1,vS,0],[1,vS,1],[0,vS,1]],'#DE350B',.12,'#BF2600');
+  add([[uS,0,0],[uS,1,0],[uS,1,1],[uS,0,1]],'#DE350B',.12,'#BF2600');
   faces.sort((a,b)=>b.d-a.d);
   let g=''; faces.forEach(f=>g+=`<polygon points="${f.pts}" fill="${f.fill}" opacity="${f.o}" stroke="${f.s||'none'}" stroke-width="${f.s?1:0}"/>`);
   const E=[[0,0,0,1,0,0],[0,0,0,0,1,0],[0,0,0,0,0,1],[1,1,1,0,1,1],[1,1,1,1,0,1],[1,1,1,1,1,0],
@@ -318,22 +324,12 @@ function draw3D(){
   lab(1.04,0,0,'GBW'); lab(0,1.05,0,'Area'); lab(0,0,1.05,'Power',-2);
   const tk=(u,v,w,t)=>{const p=pr(u,v,w);g+=`<text x="${p.x.toFixed(1)}" y="${(p.y+3).toFixed(1)}" font-size="8.5" fill="#8993A4" text-anchor="middle">${t}</text>`;};
   tk(0,0,0,fmtHz(1e6)); tk(1,0,0,fmtHz(1e9));
-  // ---- design-space SURFACE as a wireframe mesh, color-coded green(pass)/red(fail) ----
-  const GBWS=[1e6,3.16e6,1e7,3.16e7,1e8,3.16e8,1e9];
-  // iso-GBW ribs (fixed GBW, sweep gm/ID) — the Pareto-curve family
-  GBWS.forEach(gb=>{ const pts=[],ok=[]; for(let i=0;i<=40;i++){const x=XMIN+(XMAX-XMIN)*i/40;
-      const mm=model(x,TAU*gb*st.cl/x,st.cl,st.vdd);
-      pts.push(pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P)))); ok.push(passAt(x,gb));}
-    g+=segColor(pts,ok,1.2,.5);});
-  // iso-inversion rulings (fixed gm/ID, sweep GBW) — complete the surface grid
-  for(let k=0;k<=8;k++){ const x=XMIN+(XMAX-XMIN)*k/8; const pts=[],ok=[];
-    GBWS.forEach(gb=>{const mm=model(x,TAU*gb*st.cl/x,st.cl,st.vdd);
-      pts.push(pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P)))); ok.push(passAt(x,gb));});
-    g+=segColor(pts,ok,1.2,.5);}
-  // THICK current-GBW rib = the exact same line as the 2-D Pareto plot on the left
+  // highlighted current-GBW rib on the surface = the same curve as the 2-D Pareto plot (white halo)
   { const s=sweep(G), pts=s.map(p=>pr(clamp01(nG(G)),clamp01(nA(p.A)),clamp01(nP(p.P)))),
         ok=s.map(p=>p.P<=st.Ps&&p.A<=st.As&&G>=st.Gs&&p.gbwMax>=G);
-    g+=segColor(pts,ok,3.6,1); }
+    let hp=''; pts.forEach((q,i)=>hp+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ');
+    g+=`<path d="${hp}" fill="none" stroke="#fff" stroke-width="6" opacity=".85" stroke-linecap="round"/>`;
+    g+=segColor(pts,ok,3.4,1); }
   const vP=m.P>st.Ps, vA=m.A>st.As, vG=!(feasible&&G>=st.Gs), bad=vP||vA||vG;
   const q=pr(clamp01(nG(G)),clamp01(nA(m.A)),clamp01(nP(m.P)));
   g+=`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="7" fill="${bad?'#DE350B':'#0052CC'}" stroke="#fff" stroke-width="2.5"/>`;
