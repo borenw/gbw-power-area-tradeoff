@@ -7,7 +7,12 @@
  *{box-sizing:border-box}
  body{margin:0;background:#F4F5F7;color:#172B4D;
    font-family:'Segoe UI',Arial,sans-serif;line-height:1.5}
- .wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+ .wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px;position:relative}
+ .faceoverlay{position:absolute;top:150px;left:50%;transform:translateX(-50%);
+   width:min(540px,62vw);z-index:6;pointer-events:none;transition:opacity .35s ease}
+ .faceoverlay svg{width:100%;height:auto;display:block}
+ @keyframes facepop{0%{transform:translateX(-50%) scale(.6)}55%{transform:translateX(-50%) scale(1.12)}100%{transform:translateX(-50%) scale(1)}}
+ .faceoverlay.pop{animation:facepop .5s ease}
  .banner{background:#0052CC;color:#fff;padding:20px 26px;border-radius:0 0 6px 6px;
    box-shadow:0 2px 6px rgba(9,30,66,.18)}
  .banner h1{margin:0;font-size:23px;font-weight:600}
@@ -64,6 +69,15 @@
   plots shade the <span style="color:#FFD7CE">violation regions in red</span>. Drag the dot, orbit the 3-D view.</p>
 </div>
 <div class="wrap">
+
+<div class="faceoverlay" id="faceOv" aria-hidden="true">
+  <svg viewBox="0 0 200 200">
+    <circle id="fHead" cx="100" cy="100" r="90" fill="#00875A" fill-opacity=".09" stroke="#00875A" stroke-opacity=".5" stroke-width="7"/>
+    <circle id="fEyeL" cx="70"  cy="82" r="11" fill="#00875A" fill-opacity=".7"/>
+    <circle id="fEyeR" cx="130" cy="82" r="11" fill="#00875A" fill-opacity=".7"/>
+    <path   id="fMouth" d="M60 126 Q100 168 140 126" fill="none" stroke="#00875A" stroke-opacity=".7" stroke-width="10" stroke-linecap="round"/>
+  </svg>
+</div>
 
 <div class="grid">
   <!-- ============ CONTROLS ============ -->
@@ -323,6 +337,15 @@ function renderMath(){
 }
 
 // =================== RENDER ===================
+let prevOK=null;
+function updateFace(allOK){
+  const col=allOK?'#00875A':'#DE350B';
+  ['fHead','fEyeL','fEyeR','fMouth'].forEach(id=>{$(id).setAttribute('stroke',col);$(id).setAttribute('fill',id==='fMouth'?'none':col);});
+  // smile (curve down) when pass, frown (curve up) when fail
+  $('fMouth').setAttribute('d', allOK?'M60 126 Q100 168 140 126':'M60 152 Q100 112 140 152');
+  if(prevOK!==null && prevOK!==allOK){ const ov=$('faceOv'); ov.classList.remove('pop'); void ov.offsetWidth; ov.classList.add('pop'); }
+  prevOK=allOK;
+}
 function marginCell(id,r){ $(id).textContent=(r>=100?r.toFixed(0):r.toFixed(r<10?2:1))+'×'; }
 function statusCell(id,ok){ const el=$(id); el.className=ok?'st-ok':'st-bad'; el.textContent=ok?'✔ PASS':'✘ FAIL'; }
 function render(){
@@ -345,6 +368,7 @@ function render(){
     if(!feasible)msgs.push('GBW ceiling '+fmtHz(m.gbwMax)+' &lt; '+fmtHz(G));
     else if(G<st.Gs)msgs.push('GBW '+fmtHz(G)+' &lt; '+fmtHz(st.Gs));
     fl.innerHTML='✘ Violates: '+msgs.join(' · ');}
+  updateFace(allOK);
   $('tPl').textContent=fmtP(st.Ps); $('tPc').textContent=fmtP(m.P); marginCell('tPm',st.Ps/m.P); statusCell('tPs',!vP);
   $('tAl').textContent=fmtA(st.As); $('tAc').textContent=fmtA(m.A); marginCell('tAm',st.As/m.A); statusCell('tAs',!vA);
   $('tGl').textContent=fmtHz(st.Gs); $('tGc').textContent=fmtHz(G)+(feasible?'':' (infeas.)');
