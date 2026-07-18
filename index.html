@@ -1,6 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GBW · Power · Area — The Analog Trade-off Triangle</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <style>
  *{box-sizing:border-box}
  body{margin:0;background:#F4F5F7;color:#172B4D;
@@ -14,22 +16,26 @@
    font-size:16px;margin:30px 0 14px;box-shadow:0 1px 3px rgba(9,30,66,.2)}
  .card{border:1px solid #DFE1E6;border-radius:8px;padding:18px;margin:14px 0;background:#fff;
    box-shadow:0 1px 2px rgba(9,30,66,.06)}
- .grid{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+ .grid{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
  .plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
  @media(max-width:920px){.grid{grid-template-columns:1fr}.plots{grid-template-columns:1fr}}
  h3{margin:0 0 12px;font-size:15px;color:#0052CC}
- label.ctl{display:block;margin:16px 0 4px;font-size:13px;font-weight:600;color:#42526E}
+ .sec{margin:20px 0 2px;font-size:13px;font-weight:700;color:#0052CC;
+   border-bottom:2px solid #DEEBFF;padding-bottom:4px}
+ label.ctl{display:block;margin:14px 0 4px;font-size:13px;font-weight:600;color:#42526E}
+ label.ctl.spec{color:#BF2600}
  label.ctl .v{float:right;color:#0052CC;font-variant-numeric:tabular-nums}
+ label.ctl.spec .v{color:#BF2600}
  input[type=range]{width:100%;accent-color:#0052CC;margin:2px 0}
+ input[type=range].spec{accent-color:#DE350B}
  .presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
  .presets button{flex:1;min-width:88px;border:1px solid #0052CC;background:#fff;color:#0052CC;
    border-radius:6px;padding:8px 6px;font-size:12.5px;font-weight:600;cursor:pointer}
- .presets button:hover{background:#0052CC;color:#fff}
- .presets button.active{background:#0052CC;color:#fff}
+ .presets button:hover,.presets button.active{background:#0052CC;color:#fff}
  .readouts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px}
  .ro{background:#F4F5F7;border:1px solid #DFE1E6;border-radius:6px;padding:10px 12px;text-align:center}
  .ro .lab{font-size:11px;color:#6B778C;text-transform:uppercase;letter-spacing:.4px}
- .ro .num{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+ .ro .num{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
  .ro .u{font-size:12px;color:#6B778C}
  .hint{font-size:12.5px;color:#6B778C;margin:8px 0 0}
  svg{display:block;width:100%;height:auto;touch-action:none}
@@ -40,107 +46,124 @@
  th{background:#0052CC;color:#fff;padding:8px 10px;text-align:left;font-weight:600}
  td{padding:8px 10px;border-bottom:1px solid #EBECF0;vertical-align:top}
  tr:nth-child(even) td{background:#FAFBFC}
+ td.st-ok{color:#006644;font-weight:700}
+ td.st-bad{color:#BF2600;font-weight:700}
  code{background:#EBECF0;border-radius:3px;padding:1px 6px;font-family:'SF Mono',Consolas,monospace;font-size:12.5px}
- .eq{background:#0B1324;color:#E6EDF3;padding:14px 16px;border-radius:6px;
-   font-family:'SF Mono',Consolas,monospace;font-size:13px;line-height:1.8;overflow:auto}
- .eq b{color:#79B8FF}
+ .eqrow{padding:9px 4px;border-bottom:1px solid #EBECF0;overflow-x:auto}
+ .eqrow:last-child{border-bottom:none}
+ .eqrow .cap{font-size:12px;color:#6B778C;margin-bottom:3px}
  details summary{cursor:pointer;font-weight:600;color:#0052CC;padding:6px 0}
- .drag-badge{display:inline-block;background:#FFF0B3;color:#974F0C;border:1px solid #FFE380;
+ .badge-drag{display:inline-block;background:#FFF0B3;color:#974F0C;border:1px solid #FFE380;
    border-radius:4px;font-size:11px;font-weight:700;padding:2px 7px;margin-left:6px;vertical-align:middle}
 </style></head><body>
 <div class="banner">
   <h1>⚖️ GBW · Power · Area — The Analog Trade-off Triangle</h1>
-  <p>Three specs pull against each other in every amplifier: <b>gain-bandwidth (speed)</b>,
-  <b>power (efficiency)</b>, and <b>area (compactness)</b>. You cannot maximize all three — fix the
-  spec, then slide along the Pareto front. This is the <b>g<sub>m</sub>/I<sub>D</sub> methodology</b>
-  made draggable. Move the slider, drag the dot, or pick a design target.</p>
+  <p>A <b>simple single-g<sub>m</sub>-stage</b> OTA. You set the <b>bias current I<sub>D</sub></b>, the
+  <b>inversion level g<sub>m</sub>/I<sub>D</sub></b>, and the <b>load C<sub>L</sub></b> — then
+  <b>GBW = g<sub>m</sub>/(2πC<sub>L</sub>)</b>, power and area all follow. Set a spec limit on each and the
+  plots shade the <span style="color:#FFD7CE">violation regions in red</span>. Drag the dot, orbit the 3-D view.</p>
 </div>
 <div class="wrap">
 
 <div class="grid">
   <!-- ============ CONTROLS ============ -->
   <div class="card">
-    <h3>1 · Design target</h3>
+    <h3>1 · Design knobs</h3>
     <div class="presets" id="presets">
-      <button data-x="6"  data-k="area">Min Area</button>
-      <button data-x="15" data-k="bal" class="active">Balanced</button>
-      <button data-x="26" data-k="pwr">Low Power</button>
+      <button data-x="6">Min Area</button>
+      <button data-x="15" class="active">Balanced</button>
+      <button data-x="26">Low Power</button>
     </div>
-    <p class="hint">Presets set the operating point; then fine-tune below.</p>
+    <p class="hint">Presets pick the inversion corner while <i>holding GBW</i> (they re-bias I<sub>D</sub>).</p>
+
+    <label class="ctl">Bias current I<sub>D</sub><span class="v" id="vId">42 µA</span></label>
+    <input type="range" id="sId" min="-5.7" max="-3.4" step="0.02" value="-4.377">
+    <p class="hint">Sets power directly, and buys g<sub>m</sub> (→ GBW).</p>
 
     <label class="ctl">Inversion knob&nbsp; g<sub>m</sub>/I<sub>D</sub><span class="v" id="vGmid">15.0 S/A</span></label>
     <input type="range" id="sGmid" min="5" max="28" step="0.1" value="15">
-    <p class="hint">← strong inversion (fast, small, thirsty)&nbsp;&nbsp;·&nbsp;&nbsp;weak inversion (efficient, huge, slow) →</p>
-
-    <label class="ctl">Target GBW<span class="v" id="vGbw">100 MHz</span></label>
-    <input type="range" id="sGbw" min="6" max="9" step="0.02" value="8">
+    <p class="hint">← strong inversion (small, fast)&nbsp;·&nbsp;weak inversion (efficient, huge) →</p>
 
     <label class="ctl">Load cap C<sub>L</sub><span class="v" id="vCl">1.0 pF</span></label>
     <input type="range" id="sCl" min="-13" max="-11" step="0.02" value="-12">
+    <p class="hint">↑ C<sub>L</sub> ⟹ ↓ GBW (same g<sub>m</sub> drives a heavier load).</p>
 
     <label class="ctl">Supply V<sub>DD</sub><span class="v" id="vVdd">1.80 V</span></label>
     <input type="range" id="sVdd" min="0.9" max="3.3" step="0.05" value="1.8">
 
+    <div class="sec">2 · Spec limits (red)</div>
+    <label class="ctl spec">Max Power<span class="v" id="vPs">150 µW</span></label>
+    <input type="range" class="spec" id="sPs" min="-6" max="-2.3" step="0.02" value="-3.824">
+    <label class="ctl spec">Max Area<span class="v" id="vAs">300 µm²</span></label>
+    <input type="range" class="spec" id="sAs" min="0" max="4.5" step="0.02" value="2.477">
+    <label class="ctl spec">Min GBW<span class="v" id="vGs">50 MHz</span></label>
+    <input type="range" class="spec" id="sGs" min="6" max="9" step="0.02" value="7.699">
+
     <div class="readouts" style="margin-top:18px">
-      <div class="ro"><div class="lab">Power</div><div class="num" id="oP" style="color:#BF2600">75</div><div class="u">µW</div></div>
-      <div class="ro"><div class="lab">Area</div><div class="num" id="oA" style="color:#0747A6">119</div><div class="u">µm²</div></div>
-      <div class="ro"><div class="lab">GBW head</div><div class="num" id="oH" style="color:#006644">7.9×</div><div class="u">GBW_max/tgt</div></div>
+      <div class="ro"><div class="lab">GBW</div><div class="num" id="oG" style="color:#0747A6">100</div><div class="u">MHz</div></div>
+      <div class="ro"><div class="lab">Power</div><div class="num" id="oP" style="color:#BF2600">76</div><div class="u">µW</div></div>
+      <div class="ro"><div class="lab">Area</div><div class="num" id="oA" style="color:#006644">119</div><div class="u">µm²</div></div>
     </div>
-    <div class="flag ok" id="flag">✔ Feasible — g<sub>m</sub>/I<sub>D</sub> supports this GBW</div>
+    <div class="flag ok" id="flag">✔ Fully compliant</div>
   </div>
 
   <!-- ============ PLOTS ============ -->
   <div>
     <div class="plots">
       <div class="card">
-        <h3>2 · Power–Area Pareto front <span class="drag-badge">DRAG THE DOT</span></h3>
+        <h3>3 · Power–Area Pareto <span class="badge-drag">DRAG THE DOT</span></h3>
         <svg id="pareto" viewBox="0 0 420 340" aria-label="Power vs area trade-off curve"></svg>
-        <p class="hint">Every point on the curve meets the <i>same</i> GBW spec. Trading area for power
-        is free movement <i>along</i> the curve; nothing lets you go below-left of it.</p>
+        <p class="hint">Curve = all designs at the <i>current</i> GBW. Red lines are the Power &amp; Area spec
+        limits; the <b>shaded red</b> half-planes are violation zones. Dragging trades power↔area at fixed GBW.</p>
       </div>
       <div class="card">
-        <h3>3 · The three-axis trade-off</h3>
-        <svg id="radar" viewBox="0 0 420 340" aria-label="GBW efficiency compactness radar"></svg>
-        <p class="hint">Boren's sketch, live: pulling one arrow out pushes the others in. The shaded
-        triangle is your current design; the dashed line is the spec floor.</p>
+        <h3>4 · 3-D design space <span class="badge-drag">DRAG TO ORBIT</span></h3>
+        <svg id="plot3d" viewBox="0 0 420 340" aria-label="3D GBW power area space"></svg>
+        <p class="hint">Axes: GBW · Power · Area. Each <span style="color:#BF2600;font-weight:700">red plane</span>
+        is a spec; the translucent red <b>slab</b> beyond it is the violation volume. The dot goes red inside any slab.</p>
       </div>
     </div>
   </div>
+</div>
+
+<div class="sub">Governing equations — live (symbolic = with your current numbers)</div>
+<div class="card">
+  <div class="eqrow"><div class="cap">Transconductance bought by the bias current</div><div id="eqGm"></div></div>
+  <div class="eqrow"><div class="cap">Gain-bandwidth of the g<sub>m</sub> stage — this is why C<sub>L</sub> moves GBW</div><div id="eqGbw"></div></div>
+  <div class="eqrow"><div class="cap">Power</div><div id="eqP"></div></div>
+  <div class="eqrow"><div class="cap">Active device area (W = I<sub>D</sub>/J<sub>D</sub>, L = 0.5 µm, 4 devices)</div><div id="eqA"></div></div>
+  <div class="eqrow"><div class="cap">Speed ceiling (feasible only if GBW ≤ this)</div><div id="eqFt"></div></div>
+</div>
+
+<div class="sub">Spec compliance</div>
+<div class="card">
+<table id="spectab">
+  <tr><th>Metric</th><th>Constraint</th><th>Spec limit</th><th>Current design</th><th>Margin</th><th>Status</th></tr>
+  <tr><td><b>Power</b></td><td>≤ max</td><td id="tPl">150 µW</td><td id="tPc">76 µW</td><td id="tPm">2.0×</td><td id="tPs" class="st-ok">✔ PASS</td></tr>
+  <tr><td><b>Area</b></td><td>≤ max</td><td id="tAl">300 µm²</td><td id="tAc">119 µm²</td><td id="tAm">2.5×</td><td id="tAs" class="st-ok">✔ PASS</td></tr>
+  <tr><td><b>GBW</b></td><td>≥ min &amp; feasible</td><td id="tGl">50 MHz</td><td id="tGc">100 MHz</td><td id="tGm">2.0×</td><td id="tGs" class="st-ok">✔ PASS</td></tr>
+</table>
+<p class="hint">Margin = spec ÷ current (Power/Area) or current ÷ spec (GBW). ≥ 1.0× passes; fully compliant only when all three pass.</p>
 </div>
 
 <div class="sub">The design-target table (from the sketch)</div>
 <div class="card">
 <table>
   <tr><th>Target</th><th>GBW (speed)</th><th>Efficiency (power)</th><th>Compactness (area)</th></tr>
-  <tr><td><b>Minimize Area</b></td><td>fixed — hold the spec</td><td>fixed — accept the power</td><td>✅ <b>optimize</b> — push strong inversion, small W</td></tr>
+  <tr><td><b>Minimize Area</b></td><td>fixed — hold the spec</td><td>fixed — accept the power</td><td>✅ <b>optimize</b> — strong inversion, small W</td></tr>
   <tr><td><b>Lowest Power</b></td><td>fixed — hold the spec</td><td>✅ <b>optimize</b> — high g<sub>m</sub>/I<sub>D</sub></td><td>❌ <b>flexible</b> — area balloons (large W)</td></tr>
 </table>
-<p class="hint">GBW is the pinned constraint in both rows. What you're really choosing is <i>where the extra
-budget goes</i>: into silicon area (to run efficient/weak-inversion) or into current (to stay small).</p>
-</div>
-
-<div class="sub">Why these three fight — the physics</div>
-<div class="card">
-<div class="eq">
-Required transconductance:&nbsp; <b>g<sub>m</sub> = 2π · GBW · C<sub>L</sub></b>&nbsp;&nbsp;(fixed by the spec)<br>
-Drain current:&nbsp; <b>I<sub>D</sub> = g<sub>m</sub> / (g<sub>m</sub>/I<sub>D</sub>)</b>&nbsp;→&nbsp; Power = I<sub>D</sub>·V<sub>DD</sub> ∝ <b>1 / (g<sub>m</sub>/I<sub>D</sub>)</b><br>
-Device width:&nbsp; <b>W = I<sub>D</sub> / J<sub>D</sub>(g<sub>m</sub>/I<sub>D</sub>)</b>,&nbsp; J<sub>D</sub> ↓ exponentially toward weak inversion&nbsp;→&nbsp; Area ↑<br>
-Speed ceiling:&nbsp; <b>f<sub>T</sub> ↓ as g<sub>m</sub>/I<sub>D</sub> ↑</b>&nbsp;→&nbsp; GBW headroom shrinks in weak inversion
-</div>
-<p style="margin:14px 0 0;font-size:14px">
-The single knob is <b>inversion level</b> (g<sub>m</sub>/I<sub>D</sub>). Turn it up for efficiency and you pay in
-<b>area</b> (transistors must get wide to carry current at low density) and in <b>speed</b> (f<sub>T</sub> drops).
-Turn it down for a small, fast stage and you pay in <b>power</b>. The GBW spec sets how much total
-g<sub>m</sub> you must buy; the knob only decides the <i>currency</i>.
+<p style="margin:12px 0 0;font-size:14px">
+The single physical knob is <b>inversion level</b> (g<sub>m</sub>/I<sub>D</sub>). At a fixed GBW, turning it up for
+efficiency lets you drop I<sub>D</sub> (lower power) but the device must get wide (more area); turning it down
+shrinks area but forces more current. C<sub>L</sub> and I<sub>D</sub> set where along GBW you sit.
 </p>
 <details style="margin-top:10px"><summary>Model details &amp; caveats</summary>
 <p style="font-size:13px;color:#42526E">
-A first-order single-stage-OTA model tuned to a 180 nm-class node (SKY130, V<sub>DD</sub>=1.8 V nominal):
-J<sub>D</sub>(x)=37.6·e<sup>−x/3.77</sup> µA/µm current density, f<sub>T</sub>(x)=20 GHz·e<sup>−(x−5)/8.69</sup>,
-usable GBW ceiling ≈ f<sub>T</sub>/8, area counts 4 active devices at L=0.5 µm. Absolute numbers are
-illustrative — the <i>shape</i> of the trade-off (Power ∝ 1/x, Area ∝ e<sup>+x</sup>) is the physics that
-holds across nodes. Layout parasitics, matching, and gain requirements would push the curve, not
-change its slope.
+First-order single-stage-OTA model tuned to a 180 nm-class node (SKY130, V<sub>DD</sub>=1.8 V nominal):
+J<sub>D</sub>(x)=37.6·e<sup>−x/3.77</sup> µA/µm current density, f<sub>T</sub>(x)=20 GHz·e<sup>−(x−5)/8.69</sup>, usable GBW
+ceiling ≈ f<sub>T</sub>/8, area counts 4 active devices at L=0.5 µm. Absolute numbers are illustrative — the
+<i>shape</i> (GBW ∝ I<sub>D</sub>·(g<sub>m</sub>/I<sub>D</sub>)/C<sub>L</sub>, Area ∝ e<sup>+g<sub>m</sub>/I<sub>D</sub></sup>) is the physics that holds across nodes.
 </p>
 </details>
 </div>
@@ -152,189 +175,226 @@ Part of <a href="https://borenw.github.io" style="color:#0052CC">borenw.github.i
 
 <script>
 "use strict";
-// ---------- model ----------
-const TAU = 2*Math.PI;
-function model(x, gbw, cl, vdd){
-  const gm  = TAU*gbw*cl;                 // S
-  const id  = gm / x;                     // A
-  const P   = id*vdd;                     // W
-  const Jd  = 37.6*Math.exp(-x/3.77);     // µA/µm
-  const W   = (id*1e6)/Jd;                // µm  (id in µA)
-  const A   = W*0.5*4;                    // µm² (L=0.5, 4 devices)
-  const fT  = 20e9*Math.exp(-(x-5)/8.686);
-  const gbwMax = fT/8;                    // Hz
-  return {gm,id,P,A,fT,gbwMax,head:gbwMax/gbw};
+const TAU=2*Math.PI;
+// simple gm-stage: knobs = I_D, gm/ID, C_L, V_DD ; GBW = gm/(2 pi C_L) is DERIVED
+function model(x,Id,cl,vdd){
+  const gm=x*Id, gbw=gm/(TAU*cl), P=Id*vdd;
+  const Jd=37.6*Math.exp(-x/3.77), W=(Id*1e6)/Jd, A=W*0.5*4;
+  const fT=20e9*Math.exp(-(x-5)/8.686), gbwMax=fT/8;
+  return {x,gm,Id,gbw,P,Jd,W,A,fT,gbwMax,head:gbwMax/gbw};
 }
-const XMIN=5, XMAX=28;
-// ---------- state ----------
-const st={x:15, gbw:1e8, cl:1e-12, vdd:1.8};
+const XMIN=5,XMAX=28, ID_LO=2e-6, ID_HI=4e-4;
+const st={x:15, Id:42e-6, cl:1e-12, vdd:1.8, Ps:150e-6, As:300, Gs:50e6};
 const $=id=>document.getElementById(id);
+const op=()=>model(st.x,st.Id,st.cl,st.vdd);
 
-// ---------- number fmt ----------
-function eng(v,unitScale){ // returns {n, suffix} scaled
-  return v;
-}
-function fmtP(P){ // W -> nice
-  if(P>=1e-3) return (P*1e3).toFixed(P*1e3<10?2:1)+' mW';
-  if(P>=1e-6) return (P*1e6).toFixed(P*1e6<10?1:0)+' µW';
-  return (P*1e9).toFixed(0)+' nW';
-}
-function fmtA(A){ return A>=1000?(A/1000).toFixed(2)+' k':A.toFixed(A<100?1:0); }
+// ---------- formatting ----------
+function fmtP(P){ if(P>=1e-3)return (P*1e3).toFixed(P*1e3<10?2:1)+' mW';
+  if(P>=1e-6)return (P*1e6).toFixed(P*1e6<10?1:0)+' µW'; return (P*1e9).toFixed(0)+' nW'; }
+function fmtA(A){ return (A>=1000?(A/1000).toFixed(2)+' k':A.toFixed(A<100?1:0))+' µm²'; }
 function fmtHz(f){ if(f>=1e9)return (f/1e9).toFixed(f/1e9<10?2:0)+' GHz';
   if(f>=1e6)return (f/1e6).toFixed(f/1e6<10?1:0)+' MHz'; return (f/1e3).toFixed(0)+' kHz'; }
+function fmtI(i){ return i>=1e-3?(i*1e3).toFixed(2)+' mA':(i*1e6).toFixed(i*1e6<10?1:0)+' µA'; }
+function fmtGm(g){ return g>=1e-3?(g*1e3).toFixed(2)+' mS':(g*1e6).toFixed(0)+' µS'; }
+function fmtCl(c){ return c>=1e-12?(c*1e12).toFixed(c*1e12<1?2:1)+' pF':(c*1e15).toFixed(0)+' fF'; }
 
-// ---------- Pareto curve geometry ----------
-const P0={x0:70,y0:30,w:330,h:270}; // plot box in svg units (area x-axis, power y-axis, log-log)
-// axis ranges (log10) computed from full sweep at current gbw/cl/vdd
-function sweep(){
-  const arr=[];
-  for(let i=0;i<=160;i++){ const x=XMIN+(XMAX-XMIN)*i/160; arr.push({x,...model(x,st.gbw,st.cl,st.vdd)}); }
-  return arr;
-}
-function logRange(vals){
-  let lo=Infinity,hi=-Infinity;
+// iso-GBW sweep: all (x, I_D) pairs that produce the SAME gbw
+function sweep(gbw){ const arr=[]; for(let i=0;i<=160;i++){const x=XMIN+(XMAX-XMIN)*i/160;
+  const Id=TAU*gbw*st.cl/x; arr.push(model(x,Id,st.cl,st.vdd));} return arr; }
+
+// =================== 2-D PARETO ===================
+const P0={x0:70,y0:26,w:326,h:264};
+let axA=[1,3], axP=[-6,-3];
+function logRange(vals,extra){ let lo=Infinity,hi=-Infinity;
   vals.forEach(v=>{const l=Math.log10(v); if(l<lo)lo=l; if(l>hi)hi=l;});
-  lo=Math.floor(lo); hi=Math.ceil(hi); if(hi-lo<1)hi=lo+1; return [lo,hi];
-}
-let axA=[1,3], axP=[-6,-3]; // log10 ranges, recomputed on spec change
-function recomputeAxes(){
-  const s=sweep();
-  axA=logRange(s.map(p=>p.A));
-  axP=logRange(s.map(p=>p.P));
-}
-const sx=A=>P0.x0 + (Math.log10(A)-axA[0])/(axA[1]-axA[0])*P0.w;
-const sy=P=>P0.y0 + (1-(Math.log10(P)-axP[0])/(axP[1]-axP[0]))*P0.h;
-const invx=px=>Math.pow(10, axA[0]+(px-P0.x0)/P0.w*(axA[1]-axA[0]));  // -> Area
+  (extra||[]).forEach(v=>{const l=Math.log10(v); if(l<lo)lo=l; if(l>hi)hi=l;});
+  lo=Math.floor(lo); hi=Math.ceil(hi); if(hi-lo<1)hi=lo+1; return [lo,hi]; }
+function recomputeAxes(){ const s=sweep(op().gbw);
+  axA=logRange(s.map(p=>p.A),[st.As]); axP=logRange(s.map(p=>p.P),[st.Ps]); compute3Dranges(); }
+const sx=A=>P0.x0+(Math.log10(A)-axA[0])/(axA[1]-axA[0])*P0.w;
+const sy=P=>P0.y0+(1-(Math.log10(P)-axP[0])/(axP[1]-axP[0]))*P0.h;
+const clampX=px=>Math.max(P0.x0,Math.min(P0.x0+P0.w,px));
+const invx=px=>Math.pow(10,axA[0]+(clampX(px)-P0.x0)/P0.w*(axA[1]-axA[0]));
 
 function drawPareto(){
-  const s=sweep();
-  const svg=$('pareto'); let g='';
-  // grid + axis labels (log decades)
+  const m=op(), G=m.gbw, s=sweep(G);
+  const feasible=m.gbwMax>=G, vP=m.P>st.Ps, vA=m.A>st.As;
+  let g='';
+  const pyS=Math.max(P0.y0,Math.min(P0.y0+P0.h,sy(st.Ps)));
+  const pxS=Math.max(P0.x0,Math.min(P0.x0+P0.w,sx(st.As)));
+  g+=`<rect x="${P0.x0}" y="${P0.y0}" width="${P0.w}" height="${(pyS-P0.y0).toFixed(1)}" fill="#DE350B" opacity=".10"/>`;
+  g+=`<rect x="${pxS.toFixed(1)}" y="${P0.y0}" width="${(P0.x0+P0.w-pxS).toFixed(1)}" height="${P0.h}" fill="#DE350B" opacity=".10"/>`;
   for(let d=axA[0];d<=axA[1];d++){const px=sx(Math.pow(10,d));
     g+=`<line x1="${px}" y1="${P0.y0}" x2="${px}" y2="${P0.y0+P0.h}" stroke="#EBECF0"/>`;
-    g+=`<text x="${px}" y="${P0.y0+P0.h+16}" font-size="10" fill="#6B778C" text-anchor="middle">10^${d}</text>`;}
+    g+=`<text x="${px}" y="${P0.y0+P0.h+15}" font-size="10" fill="#6B778C" text-anchor="middle">10^${d}</text>`;}
   for(let d=axP[0];d<=axP[1];d++){const py=sy(Math.pow(10,d));
     g+=`<line x1="${P0.x0}" y1="${py}" x2="${P0.x0+P0.w}" y2="${py}" stroke="#EBECF0"/>`;
     g+=`<text x="${P0.x0-6}" y="${py+3}" font-size="10" fill="#6B778C" text-anchor="end">${fmtP(Math.pow(10,d))}</text>`;}
-  g+=`<text x="${P0.x0+P0.w/2}" y="${P0.y0+P0.h+30}" font-size="11.5" fill="#42526E" text-anchor="middle" font-weight="600">Active area  (µm²) →  compact ⟵</text>`;
-  g+=`<text x="16" y="${P0.y0+P0.h/2}" font-size="11.5" fill="#42526E" text-anchor="middle" font-weight="600" transform="rotate(-90 16 ${P0.y0+P0.h/2})">Power (log) ↑</text>`;
-  // split curve into feasible / infeasible
-  let feas='',inf='';
-  s.forEach((p,i)=>{const X=sx(p.A),Y=sy(p.P); const cmd=(i===0?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1);
-    if(p.gbwMax>=st.gbw) feas+= (feas===''?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1)+' ';});
-  // infeasible drawn as red dashed overlay across whole curve where gbwMax<gbw
-  let path='';
-  s.forEach((p,i)=>{path+=(i===0?'M':'L')+sx(p.A).toFixed(1)+' '+sy(p.P).toFixed(1)+' ';});
-  g+=`<path d="${path}" fill="none" stroke="#BF2600" stroke-width="3.5" stroke-dasharray="2 4" opacity=".55"/>`;
-  if(feas)g+=`<path d="${feas}" fill="none" stroke="#0052CC" stroke-width="3.5"/>`;
-  // endpoints labels
-  const a=s[0], b=s[s.length-1];
-  g+=`<text x="${sx(a.A)+6}" y="${sy(a.P)-6}" font-size="10" fill="#6B778C">strong inv.</text>`;
-  g+=`<text x="${sx(b.A)-4}" y="${sy(b.P)+14}" font-size="10" fill="#6B778C" text-anchor="end">weak inv.</text>`;
-  // operating point
-  const m=model(st.x,st.gbw,st.cl,st.vdd);
-  const ox=sx(m.A), oy=sy(m.P);
-  const feasible=m.gbwMax>=st.gbw;
+  g+=`<text x="${P0.x0+P0.w/2}" y="${P0.y0+P0.h+29}" font-size="11" fill="#42526E" text-anchor="middle" font-weight="600">Active area (µm²) →</text>`;
+  g+=`<text x="15" y="${P0.y0+P0.h/2}" font-size="11" fill="#42526E" text-anchor="middle" font-weight="600" transform="rotate(-90 15 ${P0.y0+P0.h/2})">Power ↑</text>`;
+  g+=`<line x1="${P0.x0}" y1="${pyS.toFixed(1)}" x2="${P0.x0+P0.w}" y2="${pyS.toFixed(1)}" stroke="#DE350B" stroke-width="2" stroke-dasharray="6 3"/>`;
+  g+=`<text x="${P0.x0+P0.w-3}" y="${(pyS-4).toFixed(1)}" font-size="9.5" fill="#BF2600" text-anchor="end" font-weight="700">P max</text>`;
+  g+=`<line x1="${pxS.toFixed(1)}" y1="${P0.y0}" x2="${pxS.toFixed(1)}" y2="${P0.y0+P0.h}" stroke="#DE350B" stroke-width="2" stroke-dasharray="6 3"/>`;
+  g+=`<text x="${(pxS+4).toFixed(1)}" y="${P0.y0+11}" font-size="9.5" fill="#BF2600" font-weight="700">A max</text>`;
+  let path='',feas=''; s.forEach((p,i)=>{const X=sx(p.A),Y=sy(p.P);
+    path+=(i===0?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1)+' ';
+    if(p.gbwMax>=G)feas+=(feas===''?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1)+' ';});
+  g+=`<path d="${path}" fill="none" stroke="#BF2600" stroke-width="3.2" stroke-dasharray="2 4" opacity=".5"/>`;
+  if(feas)g+=`<path d="${feas}" fill="none" stroke="#0052CC" stroke-width="3.2"/>`;
+  g+=`<text x="${sx(s[0].A)+6}" y="${sy(s[0].P)-6}" font-size="10" fill="#6B778C">strong inv.</text>`;
+  g+=`<text x="${sx(s[160].A)-4}" y="${sy(s[160].P)+13}" font-size="10" fill="#6B778C" text-anchor="end">weak inv.</text>`;
+  const ox=sx(m.A),oy=sy(m.P), bad=vP||vA||!feasible;
   g+=`<line x1="${ox}" y1="${P0.y0}" x2="${ox}" y2="${P0.y0+P0.h}" stroke="#0052CC" stroke-dasharray="3 3" opacity=".3"/>`;
   g+=`<line x1="${P0.x0}" y1="${oy}" x2="${P0.x0+P0.w}" y2="${oy}" stroke="#0052CC" stroke-dasharray="3 3" opacity=".3"/>`;
-  g+=`<circle id="opdot" cx="${ox}" cy="${oy}" r="9" fill="${feasible?'#0052CC':'#BF2600'}" stroke="#fff" stroke-width="3" style="cursor:grab"/>`;
-  svg.innerHTML=g;
+  g+=`<circle id="opdot" cx="${ox}" cy="${oy}" r="9" fill="${bad?'#DE350B':'#0052CC'}" stroke="#fff" stroke-width="3" style="cursor:grab"/>`;
+  $('pareto').innerHTML=g;
 }
 
-// ---------- Radar (3-axis triangle) ----------
-const R={cx:210,cy:180,rad:120};
-const AXES=[  // angle in deg (screen: 0=right, +cw down). GBW top, compact lower-right, eff lower-left
-  {name:'GBW',   ang:-90, sub:'headroom'},
-  {name:'Compact', ang:30, sub:'1/area'},
-  {name:'Efficiency', ang:150, sub:'gm/ID'}
-];
-function ang2xy(a,r){const rad=a*Math.PI/180;return [R.cx+r*Math.cos(rad), R.cy+r*Math.sin(rad)];}
-function drawRadar(){
-  const m=model(st.x,st.gbw,st.cl,st.vdd);
-  // normalized metrics 0..1
-  const nEff=(st.x-XMIN)/(XMAX-XMIN);
-  const s=sweep();
-  const amin=Math.min(...s.map(p=>p.A)), amax=Math.max(...s.map(p=>p.A));
-  const nComp=(Math.log10(amax)-Math.log10(m.A))/(Math.log10(amax)-Math.log10(amin)); // small area -> 1
-  const nGbw=Math.max(0,Math.min(1, Math.log10(m.head)/Math.log10(30))); // headroom, log-scaled, cap ~30x
-  const vals=[nGbw,nComp,nEff];
-  let g='';
-  // rings
-  [0.33,0.66,1].forEach(rr=>{let pts='';AXES.forEach((ax,i)=>{const [x,y]=ang2xy(ax.ang,R.rad*rr);pts+=x.toFixed(1)+','+y.toFixed(1)+' ';});
-    g+=`<polygon points="${pts}" fill="none" stroke="#EBECF0"/>`;});
-  // spokes + labels
-  AXES.forEach((ax,i)=>{const [x,y]=ang2xy(ax.ang,R.rad);
-    g+=`<line x1="${R.cx}" y1="${R.cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#C1C7D0"/>`;
-    const [lx,ly]=ang2xy(ax.ang,R.rad+22);
-    g+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="12.5" font-weight="700" fill="#0052CC" text-anchor="middle">${ax.name}</text>`;
-    const [sx2,sy2]=ang2xy(ax.ang,R.rad+34);
-    g+=`<text x="${sx2.toFixed(1)}" y="${sy2.toFixed(1)}" font-size="9.5" fill="#6B778C" text-anchor="middle">${ax.sub}</text>`;});
-  // spec floor (dashed) — a modest reference triangle at 0.33
-  let sp='';AXES.forEach((ax,i)=>{const [x,y]=ang2xy(ax.ang,R.rad*0.33);sp+=x.toFixed(1)+','+y.toFixed(1)+' ';});
-  g+=`<polygon points="${sp}" fill="none" stroke="#8993A4" stroke-dasharray="4 3"/>`;
-  g+=`<text x="${R.cx}" y="${R.cy+R.rad*0.33+13}" font-size="9" fill="#8993A4" text-anchor="middle">spec floor</text>`;
-  // data polygon
-  let dp='';const pts=[];AXES.forEach((ax,i)=>{const [x,y]=ang2xy(ax.ang,R.rad*Math.max(0.04,vals[i]));dp+=x.toFixed(1)+','+y.toFixed(1)+' ';pts.push([x,y]);});
-  g+=`<polygon points="${dp}" fill="#0052CC" fill-opacity=".18" stroke="#0052CC" stroke-width="2.5"/>`;
-  pts.forEach(p=>g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#0052CC"/>`);
-  $('radar').innerHTML=g;
+// =================== 3-D DESIGN SPACE ===================
+const V3={az:-0.62, el:0.42, cx:206, cy:172, scale:118};
+const gLo=6,gHi=9; let pLo=-6,pHi=-3,aLo=1,aHi=3;
+function compute3Dranges(){
+  const c=[]; [ID_LO,ID_HI].forEach(Id=>[XMIN,XMAX].forEach(x=>c.push(model(x,Id,st.cl,st.vdd))));
+  let pmn=Infinity,pmx=-Infinity,amn=Infinity,amx=-Infinity;
+  c.forEach(m=>{pmn=Math.min(pmn,m.P);pmx=Math.max(pmx,m.P);amn=Math.min(amn,m.A);amx=Math.max(amx,m.A);});
+  pLo=Math.floor(Math.log10(Math.min(pmn,st.Ps))); pHi=Math.ceil(Math.log10(Math.max(pmx,st.Ps)));
+  aLo=Math.floor(Math.log10(Math.min(amn,st.As))); aHi=Math.ceil(Math.log10(Math.max(amx,st.As)));
+  if(pHi-pLo<1)pHi=pLo+1; if(aHi-aLo<1)aHi=aLo+1;
+}
+const nG=f=>(Math.log10(f)-gLo)/(gHi-gLo);
+const nP=p=>(Math.log10(p)-pLo)/(pHi-pLo);
+const nA=a=>(Math.log10(a)-aLo)/(aHi-aLo);
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function pr(u,v,w){ const X=u-0.5,Y=v-0.5,Z=w-0.5;
+  const ca=Math.cos(V3.az),sa=Math.sin(V3.az);
+  const x1=X*ca-Y*sa, y1=X*sa+Y*ca, z1=Z;
+  const ce=Math.cos(V3.el),se=Math.sin(V3.el);
+  const y2=y1*ce-z1*se, z2=y1*se+z1*ce;
+  return {x:V3.cx+x1*V3.scale, y:V3.cy-z2*V3.scale, d:y2}; }
+function facePoly(c){ const P=c.map(p=>pr(p[0],p[1],p[2]));
+  return {pts:P.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '), d:P.reduce((s,p)=>s+p.d,0)/P.length}; }
+function box(u0,u1,v0,v1,w0,w1){ const C=[[u0,v0,w0],[u1,v0,w0],[u1,v1,w0],[u0,v1,w0],[u0,v0,w1],[u1,v0,w1],[u1,v1,w1],[u0,v1,w1]];
+  return [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]].map(f=>f.map(i=>C[i])); }
+function draw3D(){
+  const m=op(), G=m.gbw, feasible=m.gbwMax>=G;
+  const wS=clamp01(nP(st.Ps)), vS=clamp01(nA(st.As)), uS=clamp01(nG(st.Gs));
+  let faces=[]; const add=(c,fill,o,s)=>{const f=facePoly(c);faces.push({...f,fill,o,s});};
+  box(0,1,0,1,wS,1).forEach(f=>add(f,'#DE350B',.07));  // power too high
+  box(0,1,vS,1,0,1).forEach(f=>add(f,'#DE350B',.07));  // area too big
+  box(0,uS,0,1,0,1).forEach(f=>add(f,'#DE350B',.07));  // gbw too low
+  add([[0,0,wS],[1,0,wS],[1,1,wS],[0,1,wS]],'#DE350B',.30,'#BF2600');
+  add([[0,vS,0],[1,vS,0],[1,vS,1],[0,vS,1]],'#DE350B',.30,'#BF2600');
+  add([[uS,0,0],[uS,1,0],[uS,1,1],[uS,0,1]],'#DE350B',.30,'#BF2600');
+  faces.sort((a,b)=>b.d-a.d);
+  let g=''; faces.forEach(f=>g+=`<polygon points="${f.pts}" fill="${f.fill}" opacity="${f.o}" stroke="${f.s||'none'}" stroke-width="${f.s?1:0}"/>`);
+  const E=[[0,0,0,1,0,0],[0,0,0,0,1,0],[0,0,0,0,0,1],[1,1,1,0,1,1],[1,1,1,1,0,1],[1,1,1,1,1,0],
+           [1,0,0,1,1,0],[1,0,0,1,0,1],[0,1,0,1,1,0],[0,1,0,0,1,1],[0,0,1,1,0,1],[0,0,1,0,1,1]];
+  E.forEach(e=>{const a=pr(e[0],e[1],e[2]),b=pr(e[3],e[4],e[5]);
+    g+=`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#C1C7D0" stroke-width="1"/>`;});
+  const lab=(u,v,w,t,dy)=>{const p=pr(u,v,w);g+=`<text x="${p.x.toFixed(1)}" y="${(p.y+(dy||0)).toFixed(1)}" font-size="11.5" font-weight="700" fill="#0052CC" text-anchor="middle">${t}</text>`;};
+  lab(1.12,0,0,'GBW'); lab(0,1.16,0,'Area'); lab(0,0,1.14,'Power',-2);
+  const tk=(u,v,w,t)=>{const p=pr(u,v,w);g+=`<text x="${p.x.toFixed(1)}" y="${(p.y+3).toFixed(1)}" font-size="8.5" fill="#8993A4" text-anchor="middle">${t}</text>`;};
+  tk(0,0,0,fmtHz(1e6)); tk(1,0,0,fmtHz(1e9));
+  // faint design surface: iso-GBW curves at several GBW slices
+  [1e6,1e7,1e8,1e9].forEach(gb=>{ const s=sweep(gb); let pth='';
+    s.forEach((p,i)=>{const q=pr(nG(gb),clamp01(nA(p.A)),clamp01(nP(p.P)));pth+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ';});
+    g+=`<path d="${pth}" fill="none" stroke="#8993A4" stroke-width="1" opacity=".4"/>`;});
+  // bold iso-GBW curve at current GBW
+  { const s=sweep(G); let pth='';
+    s.forEach((p,i)=>{const q=pr(nG(G),clamp01(nA(p.A)),clamp01(nP(p.P)));pth+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ';});
+    g+=`<path d="${pth}" fill="none" stroke="#0052CC" stroke-width="2.6"/>`; }
+  const vP=m.P>st.Ps, vA=m.A>st.As, vG=!(feasible&&G>=st.Gs), bad=vP||vA||vG;
+  const q=pr(clamp01(nG(G)),clamp01(nA(m.A)),clamp01(nP(m.P)));
+  g+=`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="7" fill="${bad?'#DE350B':'#0052CC'}" stroke="#fff" stroke-width="2.5"/>`;
+  $('plot3d').innerHTML=g;
 }
 
-// ---------- render ----------
+// =================== LATEX (live) ===================
+function tex(el,s){ const e=$(el); if(!e)return;
+  if(window.katex){ try{katex.render(s,e,{throwOnError:false,displayMode:true});}catch(err){e.textContent=s;} }
+  else e.textContent=s; }
+function renderMath(){
+  const m=op();
+  tex('eqGm', `g_m=\\left(\\tfrac{g_m}{I_D}\\right)I_D=(${st.x.toFixed(1)})(${fmtI(st.Id)})=${fmtGm(m.gm)}`);
+  tex('eqGbw',`\\mathrm{GBW}=\\dfrac{g_m}{2\\pi C_L}=\\dfrac{${fmtGm(m.gm)}}{2\\pi\\,(${fmtCl(st.cl)})}=${fmtHz(m.gbw)}`);
+  tex('eqP',  `P=I_D\\,V_{DD}=(${fmtI(st.Id)})(${st.vdd.toFixed(2)}\\,\\mathrm{V})=${fmtP(m.P)}`);
+  tex('eqA',  `A=\\dfrac{I_D}{J_D}\\,L\\,N=\\dfrac{${fmtI(st.Id)}}{${m.Jd.toFixed(2)}\\,\\mu A/\\mu m}(0.5\\,\\mu m)(4)=${fmtA(m.A)}`);
+  tex('eqFt', `\\mathrm{GBW}_{\\max}=\\dfrac{f_T}{8}=\\dfrac{${fmtHz(m.fT)}}{8}=${fmtHz(m.gbwMax)}`);
+}
+
+// =================== RENDER ===================
+function marginCell(id,r){ $(id).textContent=(r>=100?r.toFixed(0):r.toFixed(r<10?2:1))+'×'; }
+function statusCell(id,ok){ const el=$(id); el.className=ok?'st-ok':'st-bad'; el.textContent=ok?'✔ PASS':'✘ FAIL'; }
 function render(){
-  const m=model(st.x,st.gbw,st.cl,st.vdd);
-  const feasible=m.gbwMax>=st.gbw;
+  const m=op(), G=m.gbw, feasible=m.gbwMax>=G;
+  const vP=m.P>st.Ps, vA=m.A>st.As, gbwOK=feasible&&G>=st.Gs;
+  $('vId').textContent=fmtI(st.Id);
   $('vGmid').textContent=st.x.toFixed(1)+' S/A';
-  $('vGbw').textContent=fmtHz(st.gbw);
-  $('vCl').textContent=(st.cl*1e12).toFixed(st.cl*1e12<1?2:1)+' pF';
+  $('vCl').textContent=fmtCl(st.cl);
   $('vVdd').textContent=st.vdd.toFixed(2)+' V';
-  $('oP').textContent=fmtP(m.P).split(' ')[0]; $('oP').nextElementSibling.textContent=fmtP(m.P).split(' ')[1];
-  $('oA').textContent=fmtA(m.A); $('oA').nextElementSibling.textContent=(m.A>=1000?'k':'')+'µm²';
-  $('oH').textContent=m.head.toFixed(m.head<10?1:0)+'×';
-  const fl=$('flag');
-  if(feasible){fl.className='flag ok';fl.innerHTML=`✔ Feasible — f<sub>T</sub>=${fmtHz(m.fT)} gives GBW ceiling ${fmtHz(m.gbwMax)} (${m.head.toFixed(1)}× target)`;}
-  else{fl.className='flag bad';fl.innerHTML=`✘ Infeasible — at g<sub>m</sub>/I<sub>D</sub>=${st.x.toFixed(1)} the f<sub>T</sub> ceiling is only ${fmtHz(m.gbwMax)} &lt; ${fmtHz(st.gbw)}. Lower g<sub>m</sub>/I<sub>D</sub> (more power) or relax GBW.`;}
-  drawPareto(); drawRadar();
-  // preset highlight
-  document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('active'));
+  $('vPs').textContent=fmtP(st.Ps); $('vAs').textContent=fmtA(st.As); $('vGs').textContent=fmtHz(st.Gs);
+  const gp=fmtHz(G).split(' '); $('oG').textContent=gp[0]; $('oG').nextElementSibling.textContent=gp[1];
+  const pp=fmtP(m.P).split(' '); $('oP').textContent=pp[0]; $('oP').nextElementSibling.textContent=pp[1];
+  $('oA').textContent=m.A>=1000?(m.A/1000).toFixed(2):m.A.toFixed(m.A<100?1:0);
+  $('oA').nextElementSibling.textContent=(m.A>=1000?'k':'')+'µm²';
+  const fl=$('flag'), allOK=!vP&&!vA&&gbwOK;
+  if(allOK){fl.className='flag ok';fl.innerHTML='✔ Fully compliant — Power, Area &amp; GBW all within spec';}
+  else{fl.className='flag bad'; let msgs=[];
+    if(vP)msgs.push('Power '+fmtP(m.P)+' &gt; '+fmtP(st.Ps));
+    if(vA)msgs.push('Area '+fmtA(m.A)+' &gt; '+fmtA(st.As));
+    if(!feasible)msgs.push('GBW ceiling '+fmtHz(m.gbwMax)+' &lt; '+fmtHz(G));
+    else if(G<st.Gs)msgs.push('GBW '+fmtHz(G)+' &lt; '+fmtHz(st.Gs));
+    fl.innerHTML='✘ Violates: '+msgs.join(' · ');}
+  $('tPl').textContent=fmtP(st.Ps); $('tPc').textContent=fmtP(m.P); marginCell('tPm',st.Ps/m.P); statusCell('tPs',!vP);
+  $('tAl').textContent=fmtA(st.As); $('tAc').textContent=fmtA(m.A); marginCell('tAm',st.As/m.A); statusCell('tAs',!vA);
+  $('tGl').textContent=fmtHz(st.Gs); $('tGc').textContent=fmtHz(G)+(feasible?'':' (infeas.)');
+  marginCell('tGm',G/st.Gs); statusCell('tGs',gbwOK);
+  drawPareto(); draw3D(); renderMath();
 }
 
-// ---------- slider wiring ----------
-$('sGmid').oninput=e=>{st.x=+e.target.value; render();};
-$('sGbw').oninput=e=>{st.gbw=Math.pow(10,+e.target.value); recomputeAxes(); render();};
+// =================== WIRING ===================
+function clearPreset(){document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('active'));}
+$('sId').oninput=e=>{st.Id=Math.pow(10,+e.target.value); clearPreset(); recomputeAxes(); render();};
+$('sGmid').oninput=e=>{st.x=+e.target.value; clearPreset(); recomputeAxes(); render();};
 $('sCl').oninput=e=>{st.cl=Math.pow(10,+e.target.value); recomputeAxes(); render();};
 $('sVdd').oninput=e=>{st.vdd=+e.target.value; recomputeAxes(); render();};
+$('sPs').oninput=e=>{st.Ps=Math.pow(10,+e.target.value); recomputeAxes(); render();};
+$('sAs').oninput=e=>{st.As=Math.pow(10,+e.target.value); recomputeAxes(); render();};
+$('sGs').oninput=e=>{st.Gs=Math.pow(10,+e.target.value); render();};
+// presets: hold GBW, change inversion corner (re-bias I_D)
 document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{
-  st.x=+b.dataset.x; $('sGmid').value=st.x; render();
-  document.querySelectorAll('#presets button').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-});
+  const G=op().gbw; st.x=+b.dataset.x; st.Id=TAU*G*st.cl/st.x;
+  $('sGmid').value=st.x; $('sId').value=Math.max(-5.7,Math.min(-3.4,Math.log10(st.Id)));
+  clearPreset(); b.classList.add('active'); recomputeAxes(); render();});
 
-// ---------- drag on Pareto ----------
-(function(){
-  const svg=$('pareto'); let drag=false;
-  function ptFromEvent(ev){
-    const r=svg.getBoundingClientRect();
-    const cx=(ev.touches?ev.touches[0].clientX:ev.clientX);
-    const px=(cx-r.left)/r.width*420; // svg user units (viewBox width 420)
-    return px;
-  }
-  function toX(px){
-    // map pointer area position back to gm/ID by nearest curve sample
-    const targetA=invx(Math.max(P0.x0,Math.min(P0.x0+P0.w,px)));
-    let best=st.x,bd=Infinity;
-    for(let i=0;i<=160;i++){const x=XMIN+(XMAX-XMIN)*i/160;const m=model(x,st.gbw,st.cl,st.vdd);
-      const d=Math.abs(Math.log10(m.A)-Math.log10(targetA)); if(d<bd){bd=d;best=x;}}
-    return best;
-  }
-  function start(ev){drag=true;svg.style.cursor='grabbing';move(ev);ev.preventDefault();}
-  function move(ev){if(!drag)return;st.x=toX(ptFromEvent(ev));$('sGmid').value=st.x.toFixed(1);
-    document.querySelectorAll('#presets button').forEach(x=>x.classList.remove('active'));render();ev.preventDefault();}
-  function end(){drag=false;svg.style.cursor='';}
-  svg.addEventListener('mousedown',start); window.addEventListener('mousemove',move); window.addEventListener('mouseup',end);
-  svg.addEventListener('touchstart',start,{passive:false}); window.addEventListener('touchmove',move,{passive:false}); window.addEventListener('touchend',end);
+// drag dot on 2-D: change x, hold GBW (re-bias I_D)
+(function(){ const svg=$('pareto'); let drag=false;
+  const px=ev=>{const r=svg.getBoundingClientRect();return ((ev.touches?ev.touches[0].clientX:ev.clientX)-r.left)/r.width*420;};
+  function nearestX(p){ const tA=invx(p); const G=op().gbw; let best=st.x,bd=Infinity;
+    for(let i=0;i<=160;i++){const x=XMIN+(XMAX-XMIN)*i/160; const mm=model(x,TAU*G*st.cl/x,st.cl,st.vdd);
+      const d=Math.abs(Math.log10(mm.A)-Math.log10(tA)); if(d<bd){bd=d;best=x;}} return best;}
+  const start=e=>{drag=true;svg.style.cursor='grabbing';move(e);e.preventDefault();};
+  const move=e=>{if(!drag)return; const G=op().gbw; st.x=nearestX(px(e)); st.Id=TAU*G*st.cl/st.x;
+    $('sGmid').value=st.x.toFixed(1); $('sId').value=Math.max(-5.7,Math.min(-3.4,Math.log10(st.Id)));
+    clearPreset(); render(); e.preventDefault();};
+  const end=()=>{drag=false;svg.style.cursor='';};
+  svg.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+  svg.addEventListener('touchstart',start,{passive:false});window.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',end);
+})();
+
+// orbit 3-D
+(function(){ const svg=$('plot3d'); let orb=false,lx=0,ly=0;
+  const cx=ev=>ev.touches?ev.touches[0].clientX:ev.clientX, cy=ev=>ev.touches?ev.touches[0].clientY:ev.clientY;
+  const start=e=>{orb=true;lx=cx(e);ly=cy(e);svg.style.cursor='grabbing';e.preventDefault();};
+  const move=e=>{if(!orb)return;const dx=cx(e)-lx,dy=cy(e)-ly;lx=cx(e);ly=cy(e);
+    V3.az+=dx*0.01; V3.el=Math.max(-0.2,Math.min(1.35,V3.el+dy*0.01)); draw3D();e.preventDefault();};
+  const end=()=>{orb=false;svg.style.cursor='grab';};
+  svg.style.cursor='grab';
+  svg.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+  svg.addEventListener('touchstart',start,{passive:false});window.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',end);
 })();
 
 recomputeAxes(); render();
+window.addEventListener('load',renderMath); // re-typeset once KaTeX CDN is ready
 </script>
 </body></html>
