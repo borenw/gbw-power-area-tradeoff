@@ -115,13 +115,13 @@
   <div>
     <div class="plots">
       <div class="card">
-        <h3>3 · Power–Area Pareto <span class="badge-drag">DRAG THE DOT</span></h3>
+        <h3>Figure 1 · Power–Area Pareto <span class="badge-drag">DRAG THE DOT</span></h3>
         <svg id="pareto" viewBox="0 0 420 340" aria-label="Power vs area trade-off curve"></svg>
         <p class="hint">Curve = all designs at the <i>current</i> GBW. Red lines are the Power &amp; Area spec
         limits; the <b>shaded red</b> half-planes are violation zones. Dragging trades power↔area at fixed GBW.</p>
       </div>
       <div class="card">
-        <h3>4 · 3-D design space <span class="badge-drag">DRAG TO ORBIT</span></h3>
+        <h3>Figure 2 · 3-D design space <span class="badge-drag">DRAG TO ORBIT</span></h3>
         <svg id="plot3d" viewBox="0 0 420 340" aria-label="3D GBW power area space"></svg>
         <p class="hint">Axes: GBW · Power · Area. Each <span style="color:#BF2600;font-weight:700">red plane</span>
         is a spec; the translucent red <b>slab</b> beyond it is the violation volume. The dot goes red inside any slab.</p>
@@ -175,6 +175,9 @@ ceiling ≈ f<sub>T</sub>/8, area counts 4 active devices at L=0.5 µm. Absolute
 <p class="hint" style="text-align:center;margin-top:30px">
 Part of <a href="https://borenw.github.io" style="color:#0052CC">borenw.github.io</a> — interactive analog circuit teaching tools.
 </p>
+<footer style="text-align:center;margin-top:14px;font-size:13px;color:#6B778C">
+<a href="https://borenw.github.io/" style="color:#0052CC;text-decoration:none;font-weight:600">Page 1 · Bo's Engineering Curriculum</a>
+</footer>
 </div>
 
 <script>
@@ -205,6 +208,14 @@ function fmtCl(c){ return c>=1e-12?(c*1e12).toFixed(c*1e12<1?2:1)+' pF':(c*1e15)
 // iso-GBW sweep: all (x, I_D) pairs that produce the SAME gbw
 function sweep(gbw){ const arr=[]; for(let i=0;i<=160;i++){const x=XMIN+(XMAX-XMIN)*i/160;
   const Id=TAU*gbw*st.cl/x; arr.push(model(x,Id,st.cl,st.vdd));} return arr; }
+// does the design at (gm/ID=x, this GBW) meet ALL specs?  → green, else red
+function passAt(x,gbw){ const mm=model(x,TAU*gbw*st.cl/x,st.cl,st.vdd);
+  return mm.P<=st.Ps && mm.A<=st.As && gbw>=st.Gs && mm.gbwMax>=gbw; }
+// draw a polyline as per-segment green/red line segments
+function segColor(pts,ok,w,op){ let s='';
+  for(let i=1;i<pts.length;i++){ const c=(ok[i-1]&&ok[i])?'#00875A':'#DE350B';
+    s+=`<line x1="${pts[i-1].x.toFixed(1)}" y1="${pts[i-1].y.toFixed(1)}" x2="${pts[i].x.toFixed(1)}" y2="${pts[i].y.toFixed(1)}" stroke="${c}" stroke-width="${w}" opacity="${op}"/>`; }
+  return s; }
 
 // =================== 2-D PARETO ===================
 const P0={x0:70,y0:26,w:326,h:264};
@@ -243,11 +254,9 @@ function drawPareto(){
   g+=`<text x="${P0.x0+P0.w-3}" y="${(pyS-4).toFixed(1)}" font-size="9.5" fill="#BF2600" text-anchor="end" font-weight="700">P max</text>`;
   g+=`<line x1="${pxS.toFixed(1)}" y1="${P0.y0}" x2="${pxS.toFixed(1)}" y2="${P0.y0+P0.h}" stroke="#DE350B" stroke-width="2" stroke-dasharray="6 3"/>`;
   g+=`<text x="${(pxS+4).toFixed(1)}" y="${P0.y0+11}" font-size="9.5" fill="#BF2600" font-weight="700">A max</text>`;
-  let path='',feas=''; s.forEach((p,i)=>{const X=sx(p.A),Y=sy(p.P);
-    path+=(i===0?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1)+' ';
-    if(p.gbwMax>=G)feas+=(feas===''?'M':'L')+X.toFixed(1)+' '+Y.toFixed(1)+' ';});
-  g+=`<path d="${path}" fill="none" stroke="#BF2600" stroke-width="3.2" stroke-dasharray="2 4" opacity=".5"/>`;
-  if(feas)g+=`<path d="${feas}" fill="none" stroke="#0052CC" stroke-width="3.2"/>`;
+  // Pareto curve, color-coded green (all specs met) / red (violates) per point
+  { const pts=s.map(p=>({x:sx(p.A),y:sy(p.P)})), ok=s.map(p=>p.P<=st.Ps&&p.A<=st.As&&G>=st.Gs&&p.gbwMax>=G);
+    g+=segColor(pts,ok,3.4,1); }
   g+=`<text x="${sx(s[0].A)+6}" y="${sy(s[0].P)-6}" font-size="10" fill="#6B778C">strong inv.</text>`;
   g+=`<text x="${sx(s[160].A)-4}" y="${sy(s[160].P)+13}" font-size="10" fill="#6B778C" text-anchor="end">weak inv.</text>`;
   // compliance face parked in the lower-left (most-compliant) corner of the passing quadrant
@@ -263,7 +272,7 @@ function drawPareto(){
 }
 
 // =================== 3-D DESIGN SPACE ===================
-const V3={az:-0.62, el:0.42, cx:206, cy:172, scale:118};
+const V3={az:-0.62, el:0.42, cx:200, cy:164, scale:236};
 const gLo=6,gHi=9; let pLo=-6,pHi=-3,aLo=1,aHi=3;
 function compute3Dranges(){
   // sample the (GBW, gm/ID) design surface corners so the box contains the whole surface
@@ -292,10 +301,10 @@ function draw3D(){
   const m=op(), G=m.gbw, feasible=m.gbwMax>=G;
   const wS=clamp01(nP(st.Ps)), vS=clamp01(nA(st.As)), uS=clamp01(nG(st.Gs));
   let faces=[]; const add=(c,fill,o,s)=>{const f=facePoly(c);faces.push({...f,fill,o,s});};
-  box(0,1,0,1,wS,1).forEach(f=>add(f,'#DE350B',.05));  // power too high
-  box(0,1,vS,1,0,1).forEach(f=>add(f,'#DE350B',.05));  // area too big
-  box(0,uS,0,1,0,1).forEach(f=>add(f,'#DE350B',.05));  // gbw too low
-  box(uS,1,0,vS,0,wS).forEach(f=>add(f,'#00875A',.07));// passing corner (all specs met)
+  box(0,1,0,1,wS,1).forEach(f=>add(f,'#DE350B',.038)); // power too high
+  box(0,1,vS,1,0,1).forEach(f=>add(f,'#DE350B',.038)); // area too big
+  box(0,uS,0,1,0,1).forEach(f=>add(f,'#DE350B',.038)); // gbw too low
+  box(uS,1,0,vS,0,wS).forEach(f=>add(f,'#00875A',.06));// passing corner (all specs met)
   add([[0,0,wS],[1,0,wS],[1,1,wS],[0,1,wS]],'#DE350B',.30,'#BF2600');
   add([[0,vS,0],[1,vS,0],[1,vS,1],[0,vS,1]],'#DE350B',.30,'#BF2600');
   add([[uS,0,0],[uS,1,0],[uS,1,1],[uS,0,1]],'#DE350B',.30,'#BF2600');
@@ -306,25 +315,25 @@ function draw3D(){
   E.forEach(e=>{const a=pr(e[0],e[1],e[2]),b=pr(e[3],e[4],e[5]);
     g+=`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#C1C7D0" stroke-width="1"/>`;});
   const lab=(u,v,w,t,dy)=>{const p=pr(u,v,w);g+=`<text x="${p.x.toFixed(1)}" y="${(p.y+(dy||0)).toFixed(1)}" font-size="11.5" font-weight="700" fill="#0052CC" text-anchor="middle">${t}</text>`;};
-  lab(1.12,0,0,'GBW'); lab(0,1.16,0,'Area'); lab(0,0,1.14,'Power',-2);
+  lab(1.04,0,0,'GBW'); lab(0,1.05,0,'Area'); lab(0,0,1.05,'Power',-2);
   const tk=(u,v,w,t)=>{const p=pr(u,v,w);g+=`<text x="${p.x.toFixed(1)}" y="${(p.y+3).toFixed(1)}" font-size="8.5" fill="#8993A4" text-anchor="middle">${t}</text>`;};
   tk(0,0,0,fmtHz(1e6)); tk(1,0,0,fmtHz(1e9));
-  // ---- design-space SURFACE as a wireframe mesh ----
+  // ---- design-space SURFACE as a wireframe mesh, color-coded green(pass)/red(fail) ----
   const GBWS=[1e6,3.16e6,1e7,3.16e7,1e8,3.16e8,1e9];
   // iso-GBW ribs (fixed GBW, sweep gm/ID) — the Pareto-curve family
-  GBWS.forEach(gb=>{ let pth=''; for(let i=0;i<=40;i++){const x=XMIN+(XMAX-XMIN)*i/40;
+  GBWS.forEach(gb=>{ const pts=[],ok=[]; for(let i=0;i<=40;i++){const x=XMIN+(XMAX-XMIN)*i/40;
       const mm=model(x,TAU*gb*st.cl/x,st.cl,st.vdd);
-      const q=pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P))); pth+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ';}
-    g+=`<path d="${pth}" fill="none" stroke="#5E6C84" stroke-width="1.1" opacity=".55"/>`;});
+      pts.push(pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P)))); ok.push(passAt(x,gb));}
+    g+=segColor(pts,ok,1.2,.5);});
   // iso-inversion rulings (fixed gm/ID, sweep GBW) — complete the surface grid
-  for(let k=0;k<=8;k++){ const x=XMIN+(XMAX-XMIN)*k/8; let pth='';
-    GBWS.forEach((gb,i)=>{const mm=model(x,TAU*gb*st.cl/x,st.cl,st.vdd);
-      const q=pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P))); pth+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ';});
-    g+=`<path d="${pth}" fill="none" stroke="#5E6C84" stroke-width="1.1" opacity=".55"/>`;}
+  for(let k=0;k<=8;k++){ const x=XMIN+(XMAX-XMIN)*k/8; const pts=[],ok=[];
+    GBWS.forEach(gb=>{const mm=model(x,TAU*gb*st.cl/x,st.cl,st.vdd);
+      pts.push(pr(clamp01(nG(gb)),clamp01(nA(mm.A)),clamp01(nP(mm.P)))); ok.push(passAt(x,gb));});
+    g+=segColor(pts,ok,1.2,.5);}
   // THICK current-GBW rib = the exact same line as the 2-D Pareto plot on the left
-  { const s=sweep(G); let pth='';
-    s.forEach((p,i)=>{const q=pr(clamp01(nG(G)),clamp01(nA(p.A)),clamp01(nP(p.P)));pth+=(i===0?'M':'L')+q.x.toFixed(1)+' '+q.y.toFixed(1)+' ';});
-    g+=`<path d="${pth}" fill="none" stroke="#0052CC" stroke-width="3.6"/>`; }
+  { const s=sweep(G), pts=s.map(p=>pr(clamp01(nG(G)),clamp01(nA(p.A)),clamp01(nP(p.P)))),
+        ok=s.map(p=>p.P<=st.Ps&&p.A<=st.As&&G>=st.Gs&&p.gbwMax>=G);
+    g+=segColor(pts,ok,3.6,1); }
   const vP=m.P>st.Ps, vA=m.A>st.As, vG=!(feasible&&G>=st.Gs), bad=vP||vA||vG;
   const q=pr(clamp01(nG(G)),clamp01(nA(m.A)),clamp01(nP(m.P)));
   g+=`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="7" fill="${bad?'#DE350B':'#0052CC'}" stroke="#fff" stroke-width="2.5"/>`;
